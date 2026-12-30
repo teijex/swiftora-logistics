@@ -1,0 +1,102 @@
+on:
+  push:
+    paths: ['.github/workflows/p3.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/p3.py <<'PY'
+          import pathlib
+          def edit(path, old, new):
+              p = pathlib.Path(path); s = p.read_text()
+              if new in s: return
+              assert s.count(old) == 1, (path, old)
+              p.write_text(s.replace(old, new))
+
+          pathlib.Path('lib/Photos.tsx').write_text("""'use client';
+          import { useEffect, useState } from 'react';
+          import type { SupabaseClient } from '@supabase/supabase-js';
+
+          export default function Photos({ client, id, staff }: { client: SupabaseClient; id: string; staff?: boolean }) {
+            const [photos, setPhotos] = useState<{ path: string; url: string }[]>([]);
+            const [note, setNote] = useState('');
+            const bucket = client.storage.from('shipment-photos');
+
+            async function load() {
+              const { data, error } = await bucket.list(id);
+              if (error) return setNote(error.message);
+              const paths = data.map(f => `${id}/${f.name}`);
+              if (!paths.length) return setPhotos([]);
+              const signed = await bucket.createSignedUrls(paths, 3600);
+              if (signed.error) return setNote(signed.error.message);
+              setPhotos(signed.data.map((s, i) => ({ path: paths[i], url: s.signedUrl! })));
+            }
+            useEffect(() => { load(); }, [id]);
+
+            async function upload(files: FileList | null) {
+              setNote('Uploading…');
+              for (const file of Array.from(files ?? [])) {
+                const { error } = await bucket.upload(`${id}/${crypto.randomUUID()}`, file);
+                if (error) return setNote(error.message);
+              }
+              setNote('Photos saved.');
+              load();
+            }
+
+            return (
+              <div className="my-3">
+                <div className="flex flex-wrap gap-2">
+                  {photos.map(p => (
+                    <figure key={p.path}>
+                      <a href={p.url} target="_blank"><img src={p.url} alt="Package" className="h-24 w-24 object-cover" /></a>
+                      {staff && <button type="button" className="underline" onClick={async () => { await bucket.remove([p.path]); load(); }}>Remove</button>}
+                    </figure>
+                  ))}
+                </div>
+                <label className="block font-semibold">Add package photos (JPG or PNG, up to 5 MB each)
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="block w-full py-2" onChange={e => upload(e.target.files)} />
+                </label>
+                <p role="status">{note}</p>
+              </div>
+            );
+          }
+          """)
+
+          a = 'app/account/page.tsx'
+          edit(a, "import { db } from '../../lib/browser';", "import { db } from '../../lib/browser';\nimport Photos from '../../lib/Photos';")
+          fields = ''.join(
+              f'<input className={{box}} name="{who.lower()}_{k}" required placeholder="{who} {label}" aria-label="{who} {label}" />\n            '
+              for who in ['Sender', 'Recipient'] for k, label in [('name', 'full name'), ('phone', 'phone'), ('address', 'street address')])
+          edit(a, '<input className={box} name="origin"', fields + '<input className={box} name="origin"')
+          edit(a, '<p className="font-semibold">{r.status}</p>', '<p className="font-semibold">{r.status}</p>\n                <Photos client={client!} id={r.id} />')
+
+          b = 'app/admin/page.tsx'
+          edit(b, "import { db } from '../../lib/browser';", "import { db } from '../../lib/browser';\nimport Photos from '../../lib/Photos';")
+          edit(b, '{r.weight_kg} kg</p>', '{r.weight_kg} kg</p>\n          <p>From: {r.sender_name}, {r.sender_phone}, {r.sender_address}</p>\n          <p>To: {r.recipient_name}, {r.recipient_phone}, {r.recipient_address}</p>\n          <Photos client={client!} id={r.id} staff />')
+          PY
+          cat > supabase/migrations/0003_details_photos.sql <<'SQL'
+          alter table shipments add column sender_name text, add column sender_phone text, add column sender_address text,
+            add column recipient_name text, add column recipient_phone text, add column recipient_address text;
+          grant insert (sender_name, sender_phone, sender_address, recipient_name, recipient_phone, recipient_address) on shipments to authenticated;
+
+          insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+          values ('shipment-photos', 'shipment-photos', false, 5242880, array['image/jpeg','image/png','image/webp']);
+
+          create policy photos_read on storage.objects for select to authenticated using (bucket_id = 'shipment-photos'
+            and exists (select 1 from public.shipments s where s.id::text = (storage.foldername(objects.name))[1]));
+          create policy photos_add on storage.objects for insert to authenticated with check (bucket_id = 'shipment-photos'
+            and exists (select 1 from public.shipments s where s.id::text = (storage.foldername(objects.name))[1]
+              and (s.customer_id = auth.uid() or public.has_role('super_admin','administrator','operations_manager','shipment_officer'))));
+          create policy photos_remove on storage.objects for delete to authenticated using (bucket_id = 'shipment-photos'
+            and public.has_role('super_admin','administrator','operations_manager','shipment_officer'));
+          SQL
+          python3 /tmp/p3.py
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app lib supabase
+          git diff --cached --quiet || git commit -m "Add contact details and photos"
+          git push
