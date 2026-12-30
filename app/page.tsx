@@ -1,27 +1,67 @@
 import TrackForm from './TrackForm';
-const services = [
-  ['International Express', 'For urgent documents and parcels crossing borders.'],
-  ['Air freight', 'For time-sensitive cargo.'],
-  ['Ocean freight', 'For large, planned volumes.'],
-  ['Road freight', 'For overland deliveries.'],
-];
-export default function Home() {
+import { supabase } from '../lib/supabase';
+
+const red = 'block rounded-xl bg-(--red) p-4 text-center font-semibold text-white';
+
+export default async function Home() {
+  const bucket = supabase?.storage.from('site-media');
+  const files = (await bucket?.list())?.data ?? [];
+  function media(slot: string, style: string) {
+    const f = files.find(x => x.name === slot);
+    if (!f) return null;
+    const url = bucket!.getPublicUrl(slot).data.publicUrl + '?v=' + Date.parse(f.updated_at ?? '');
+    return f.metadata?.mimetype?.startsWith('video/')
+      ? <video src={url} autoPlay muted loop playsInline className={style} />
+      : <img src={url} alt="" className={style} />;
+  }
+  const section = (slot: string, title: string, text: string, items: string[], href: string, action: string) => (
+    <section className="mx-auto max-w-3xl px-4 py-6">
+      {media(slot, 'mb-4 aspect-[4/3] w-full rounded-2xl object-cover')}
+      <div className="overflow-hidden rounded-2xl shadow-lg">
+        <div className="p-6"><h2 className="text-2xl font-extrabold">{title}</h2><p className="mt-3">{text}</p></div>
+        <ul className="space-y-3 bg-(--mist) p-6">
+          {items.map(i => <li key={i} className="flex items-center gap-3"><span className="h-6 w-6 rounded bg-(--yellow)" />{i}</li>)}
+        </ul>
+        <div className="p-6"><a href={href} className={red}>{action}</a></div>
+      </div>
+    </section>
+  );
   return (
     <>
-      <section className="bg-(--yellow)">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
-          <h1 className="max-w-2xl text-5xl font-extrabold leading-none sm:text-7xl">Moving the world. Delivering possibilities.</h1>
-          <p className="my-6 text-lg">Enter your tracking number to see where your shipment stands.</p>
-          <TrackForm />
+      <section className="relative overflow-hidden rounded-b-2xl bg-(--ink)">
+        {media('hero', 'absolute inset-0 h-full w-full object-cover opacity-60')}
+        <div className="relative mx-auto max-w-3xl space-y-4 px-4 py-10">
+          <h1 className="text-2xl font-extrabold text-white">Track your shipment</h1>
+          <div className="rounded-2xl bg-white p-2"><TrackForm /></div>
+          {[['📦', 'Ship now', 'Book a shipment online', '/account'],
+            ['🧮', 'Get a quote', 'Estimate your cost before you book', '/quote'],
+            ['👤', 'My account', 'See your shipments and payments', '/account']].map(([icon, t, d, href]) => (
+            <a key={t} href={href} className="block rounded-2xl bg-white p-6 text-center shadow">
+              <span className="text-3xl">{icon}</span><strong className="block">{t}</strong><span className="text-sm">{d}</span>
+            </a>
+          ))}
         </div>
       </section>
-      <section className="mx-auto max-w-6xl px-4 py-14">
-        <h2 className="mb-4 text-3xl font-extrabold">Shipping services</h2>
-        <dl>{services.map(([t, d]) => (
-          <div key={t} className="grid gap-1 border-t-2 border-(--mist) py-5 sm:grid-cols-2">
-            <dt className="text-xl font-semibold text-(--red)">{t}</dt><dd>{d}</dd>
-          </div>))}
-        </dl>
+      <section className="mx-auto max-w-3xl px-4 py-8">
+        <div className="rounded-2xl bg-(--yellow) p-5">
+          <h2 className="text-xl font-extrabold">Know your cost before you book</h2>
+          <p className="my-3">Enter your weight and dimensions to get an estimate. Duties and taxes are not included.</p>
+          <a href="/quote" className={red}>Get an estimate</a>
+        </div>
+      </section>
+      {section('parcel', 'Document and parcel shipping', 'Send a document or parcel abroad and follow each recorded step.',
+        ['International Express', 'International Economy', 'Package photos on your booking'], '/account', 'Start a shipment')}
+      {section('cargo', 'Cargo shipping', 'Move larger loads by air, road or sea.',
+        ['Air freight', 'Road freight', 'Ocean freight'], '/quote', 'Get a cargo estimate')}
+      <section className="mx-auto max-w-3xl px-4 py-6">
+        <div className="overflow-hidden rounded-2xl border-2 border-(--mist)">
+          {media('about', 'aspect-video w-full object-cover')}
+          <div className="p-5">
+            <h2 className="text-xl font-extrabold">Follow your shipment</h2>
+            <p className="my-3">Your tracking page shows the status and locations our team records.</p>
+            <a href="/track" className={red}>Track a shipment</a>
+          </div>
+        </div>
       </section>
     </>
   );
