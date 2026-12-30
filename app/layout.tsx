@@ -15,7 +15,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <header className="bg-(--yellow) border-b-4 border-(--red)">
           <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 p-4">
             <a href="/" className="text-xl font-extrabold italic text-(--red)">{name}</a>
-            <span className="flex gap-4"><a href="/track" className="font-semibold">Track</a><a href="/account" className="font-semibold">Account</a></span>
+            <span className="flex gap-4"><a href="/quote" className="font-semibold">Quote</a><a href="/track" className="font-semibold">Track</a><a href="/account" className="font-semibold">Account</a></span>
           </nav>
         </header>
         <main>{children}</main>
