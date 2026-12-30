@@ -1,4 +1,6 @@
 import TrackForm from '../TrackForm';
+import ShipmentMap from './ShipmentMap';
+import { Suspense } from 'react';
 import { supabase } from '../../lib/supabase';
 
 export default async function Track({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
@@ -23,6 +25,7 @@ export default async function Track({ searchParams }: { searchParams: Promise<{ 
           <p className="bg-(--yellow) p-4 text-2xl font-extrabold">{shipment.status}</p>
           <p className="py-4">{shipment.origin} to {shipment.destination}, {shipment.service}
             {shipment.estimated_delivery && `. Estimated delivery ${shipment.estimated_delivery}`}</p>
+          <Suspense fallback={<p>Loading map…</p>}><ShipmentMap shipment={shipment} /></Suspense>
           <ol className="border-l-4 border-(--red)">{shipment.events.map((e: any, i: number) => (
             <li key={i} className="pb-6 pl-4">
               <strong>{e.status}</strong><p>{e.location}. {e.description}</p>
