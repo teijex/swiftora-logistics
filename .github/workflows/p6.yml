@@ -1,0 +1,100 @@
+on:
+  push:
+    paths: ['.github/workflows/p6.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/p6.py <<'PY'
+          import pathlib
+          pathlib.Path('app/track/MapView.tsx').write_text("""'use client';
+          import { useEffect, useRef } from 'react';
+
+          export type Point = { label: string; lat: number; lon: number; end: boolean };
+          const cdn = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet';
+
+          export default function MapView({ points }: { points: Point[] }) {
+            const box = useRef<HTMLDivElement>(null);
+            useEffect(() => {
+              let map: any, gone = false;
+              function draw() {
+                const L = (window as any).L;
+                if (gone || !L || !box.current) return;
+                map = L.map(box.current);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+                points.forEach(p => {
+                  const text = document.createElement('span');
+                  text.textContent = p.label;
+                  L.circleMarker([p.lat, p.lon], { radius: 9, color: '#222222', fillColor: p.end ? '#D40511' : '#FFCC00', fillOpacity: 1 }).bindPopup(text).addTo(map);
+                });
+                const ends = points.filter(p => p.end).map(p => [p.lat, p.lon]);
+                if (ends.length === 2) L.polyline(ends, { color: '#D40511', dashArray: '6 8' }).addTo(map);
+                map.fitBounds(points.map(p => [p.lat, p.lon]), { padding: [30, 30], maxZoom: 9 });
+              }
+              if ((window as any).L) draw();
+              else {
+                const css = document.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = cdn + '.css';
+                const js = document.createElement('script');
+                js.src = cdn + '.js';
+                js.onload = draw;
+                document.head.append(css, js);
+              }
+              return () => { gone = true; map?.remove(); };
+            }, [points]);
+            return <div ref={box} className="relative z-0 h-72 w-full bg-(--mist)" />;
+          }
+          """)
+          pathlib.Path('app/track/ShipmentMap.tsx').write_text("""import { unstable_cache } from 'next/cache';
+          import MapView, { Point } from './MapView';
+
+          // Cached for 30 days; the pause respects OpenStreetMap's one-request-per-second limit.
+          const find = unstable_cache(async (place: string) => {
+            await new Promise(r => setTimeout(r, 1100));
+            const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(place),
+              { headers: { 'User-Agent': 'SwiftoraLogistics/1.0 (https://swiftora-logistics.vercel.app)' } });
+            if (!res.ok) throw new Error('Map lookup failed');
+            const [hit] = await res.json();
+            return hit ? { lat: Number(hit.lat), lon: Number(hit.lon) } : null;
+          }, ['geocode'], { revalidate: 2592000 });
+
+          export default async function ShipmentMap({ shipment }: { shipment: any }) {
+            const places = [
+              { place: shipment.origin, label: 'Origin: ' + shipment.origin, end: true },
+              { place: shipment.destination, label: 'Destination: ' + shipment.destination, end: true },
+              ...shipment.events.filter((e: any) => e.location !== 'Swiftora').slice(0, 4)
+                .map((e: any) => ({ place: e.location, label: e.status + ': ' + e.location, end: false })),
+            ];
+            const points: Point[] = [];
+            for (const p of places) {
+              const at = await find(p.place.trim().toLowerCase()).catch(() => null);
+              if (at) points.push({ ...at, label: p.label, end: p.end });
+            }
+            if (!points.length) return null;
+            return (
+              <figure className="mb-6">
+                <MapView points={points} />
+                <figcaption className="text-sm">Approximate places from recorded names. The dashed line is not the actual route, and this is not live tracking.</figcaption>
+              </figure>
+            );
+          }
+          """)
+          p = pathlib.Path('app/track/page.tsx'); s = p.read_text()
+          if 'ShipmentMap' not in s:
+              old = '<ol className="border-l-4 border-(--red)">'
+              imp = "import TrackForm from '../TrackForm';"
+              assert s.count(old) == 1 and imp in s
+              s = s.replace(imp, imp + "\nimport ShipmentMap from './ShipmentMap';\nimport { Suspense } from 'react';")
+              p.write_text(s.replace(old, '<Suspense fallback={<p>Loading map…</p>}><ShipmentMap shipment={shipment} /></Suspense>\n          ' + old))
+          PY
+          python3 /tmp/p6.py
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "Add tracking map"
+          git push
