@@ -1,0 +1,104 @@
+git pull
+mkdir -p app/account
+cat > lib/browser.ts <<'EOF'
+import { createClient } from '@supabase/supabase-js';
+export const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+EOF
+cat > app/account/page.tsx <<'EOF'
+'use client';
+import { FormEvent, useEffect, useState } from 'react';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { db } from '../../lib/browser';
+
+const box = 'w-full border-2 border-(--ink) bg-white p-3';
+const button = 'w-full bg-(--red) p-4 font-semibold text-white disabled:opacity-50';
+
+export default function Account() {
+  const [client, setClient] = useState<SupabaseClient>();
+  const [user, setUser] = useState<User | null>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  const [joining, setJoining] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    const c = db();
+    setClient(c);
+    const { data } = c.auth.onAuthStateChange((_, s) => setUser(s?.user ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function load() {
+    const { data, error } = await client!.from('shipments').select('*')
+      .eq('customer_id', user!.id).order('created_at', { ascending: false });
+    if (error) setMessage(error.message);
+    else setRows(data);
+  }
+  useEffect(() => { if (user) load(); else setRows([]); }, [user?.id]);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    setBusy(true);
+    setMessage('');
+    if (!user) {
+      const login = { email: f.email, password: f.password };
+      const { data, error } = joining ? await client!.auth.signUp(login) : await client!.auth.signInWithPassword(login);
+      if (error) setMessage(error.message);
+      else if (!data.session) setMessage('Check your email to confirm your account, then log in.');
+    } else {
+      const { error } = await client!.from('shipments').insert({ ...f, weight_kg: Number(f.weight_kg), customer_id: user.id });
+      if (error) setMessage(error.message);
+      else { form.reset(); setMessage('Shipment booked.'); await load(); }
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="mx-auto max-w-xl px-4 py-10">
+      <h1 className="mb-4 text-4xl font-extrabold">{user ? 'My shipments' : joining ? 'Create account' : 'Log in'}</h1>
+      {message && <p role="status" className="mb-4 border-l-4 border-(--red) bg-(--mist) p-4">{message}</p>}
+      {!user ? (
+        <>
+          <form onSubmit={submit} className="space-y-3">
+            <input className={box} name="email" type="email" required placeholder="Email" aria-label="Email" />
+            <input className={box} name="password" type="password" required minLength={8} placeholder="Password (8 or more characters)" aria-label="Password" />
+            <button className={button} disabled={busy || !client}>{joining ? 'Create account' : 'Log in'}</button>
+          </form>
+          <button className="mt-4 underline" onClick={() => { setJoining(!joining); setMessage(''); }}>
+            {joining ? 'I already have an account' : 'Create a new account'}
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="mb-6">{user.email} <button className="underline" onClick={() => client!.auth.signOut()}>Log out</button></p>
+          <h2 className="mb-3 text-2xl font-extrabold">Book a shipment</h2>
+          <form onSubmit={submit} className="space-y-3">
+            <input className={box} name="origin" required placeholder="From (city, country)" aria-label="From" />
+            <input className={box} name="destination" required placeholder="To (city, country)" aria-label="To" />
+            <select className={box} name="service" aria-label="Service">
+              {['International Express', 'International Economy', 'Air Freight', 'Ocean Freight', 'Road Freight'].map(s => <option key={s}>{s}</option>)}
+            </select>
+            <input className={box} name="description" required placeholder="What are you sending?" aria-label="Contents" />
+            <input className={box} name="weight_kg" type="number" required min="0.1" step="0.1" placeholder="Weight in kg" aria-label="Weight in kg" />
+            <button className={button} disabled={busy}>Book shipment</button>
+          </form>
+          <ul className="mt-8">
+            {rows.map(r => (
+              <li key={r.id} className="border-t-2 border-(--mist) py-4">
+                <a className="font-semibold text-(--red) underline" href={`/track?n=${r.tracking_no}`}>{r.tracking_no}</a>
+                <p>{r.origin} to {r.destination}</p>
+                <p className="font-semibold">{r.status}</p>
+              </li>
+            ))}
+          </ul>
+          {!rows.length && <p className="mt-6">No shipments yet.</p>}
+        </>
+      )}
+    </div>
+  );
+}
+EOF
+grep -q 'href="/account"' app/layout.tsx || sed -i 's|<a href="/track" className="font-semibold">Track shipment</a>|<span className="flex gap-4"><a href="/track" className="font-semibold">Track</a><a href="/account" className="font-semibold">Account</a></span>|' app/layout.tsx
+git add -A && git commit -m "Add accounts and booking" && git push
