@@ -1,0 +1,118 @@
+on:
+  push:
+    paths: ['.github/workflows/p7.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p app/admin/media
+          cat > app/page.tsx <<'EOF'
+          import TrackForm from './TrackForm';
+          import { supabase } from '../lib/supabase';
+
+          const red = 'block rounded-xl bg-(--red) p-4 text-center font-semibold text-white';
+
+          export default async function Home() {
+            const bucket = supabase?.storage.from('site-media');
+            const files = (await bucket?.list())?.data ?? [];
+            function media(slot: string, style: string) {
+              const f = files.find(x => x.name === slot);
+              if (!f) return null;
+              const url = bucket!.getPublicUrl(slot).data.publicUrl + '?v=' + Date.parse(f.updated_at ?? '');
+              return f.metadata?.mimetype?.startsWith('video/')
+                ? <video src={url} autoPlay muted loop playsInline className={style} />
+                : <img src={url} alt="" className={style} />;
+            }
+            const section = (slot: string, title: string, text: string, items: string[], href: string, action: string) => (
+              <section className="mx-auto max-w-3xl px-4 py-6">
+                {media(slot, 'mb-4 aspect-[4/3] w-full rounded-2xl object-cover')}
+                <div className="overflow-hidden rounded-2xl shadow-lg">
+                  <div className="p-6"><h2 className="text-2xl font-extrabold">{title}</h2><p className="mt-3">{text}</p></div>
+                  <ul className="space-y-3 bg-(--mist) p-6">
+                    {items.map(i => <li key={i} className="flex items-center gap-3"><span className="h-6 w-6 rounded bg-(--yellow)" />{i}</li>)}
+                  </ul>
+                  <div className="p-6"><a href={href} className={red}>{action}</a></div>
+                </div>
+              </section>
+            );
+            return (
+              <>
+                <section className="relative overflow-hidden rounded-b-2xl bg-(--ink)">
+                  {media('hero', 'absolute inset-0 h-full w-full object-cover opacity-60')}
+                  <div className="relative mx-auto max-w-3xl space-y-4 px-4 py-10">
+                    <h1 className="text-2xl font-extrabold text-white">Track your shipment</h1>
+                    <div className="rounded-2xl bg-white p-2"><TrackForm /></div>
+                    {[['📦', 'Ship now', 'Book a shipment online', '/account'],
+                      ['🧮', 'Get a quote', 'Estimate your cost before you book', '/quote'],
+                      ['👤', 'My account', 'See your shipments and payments', '/account']].map(([icon, t, d, href]) => (
+                      <a key={t} href={href} className="block rounded-2xl bg-white p-6 text-center shadow">
+                        <span className="text-3xl">{icon}</span><strong className="block">{t}</strong><span className="text-sm">{d}</span>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+                <section className="mx-auto max-w-3xl px-4 py-8">
+                  <div className="rounded-2xl bg-(--yellow) p-5">
+                    <h2 className="text-xl font-extrabold">Know your cost before you book</h2>
+                    <p className="my-3">Enter your weight and dimensions to get an estimate. Duties and taxes are not included.</p>
+                    <a href="/quote" className={red}>Get an estimate</a>
+                  </div>
+                </section>
+                {section('parcel', 'Document and parcel shipping', 'Send a document or parcel abroad and follow each recorded step.',
+                  ['International Express', 'International Economy', 'Package photos on your booking'], '/account', 'Start a shipment')}
+                {section('cargo', 'Cargo shipping', 'Move larger loads by air, road or sea.',
+                  ['Air freight', 'Road freight', 'Ocean freight'], '/quote', 'Get a cargo estimate')}
+                <section className="mx-auto max-w-3xl px-4 py-6">
+                  <div className="overflow-hidden rounded-2xl border-2 border-(--mist)">
+                    {media('about', 'aspect-video w-full object-cover')}
+                    <div className="p-5">
+                      <h2 className="text-xl font-extrabold">Follow your shipment</h2>
+                      <p className="my-3">Your tracking page shows the status and locations our team records.</p>
+                      <a href="/track" className={red}>Track a shipment</a>
+                    </div>
+                  </div>
+                </section>
+              </>
+            );
+          }
+          EOF
+          cat > app/admin/media/page.tsx <<'EOF'
+          'use client';
+          import { useState } from 'react';
+          import { db } from '../../../lib/browser';
+
+          export default function Media() {
+            const [msg, setMsg] = useState('');
+            async function run(job: Promise<{ data: any; error: any }>) {
+              setMsg('Working…');
+              const { data, error } = await job;
+              setMsg(error ? 'Failed: ' + error.message : Array.isArray(data) && !data.length ? 'Nothing removed. Check you are logged in as admin.' : 'Done. Refresh your homepage.');
+            }
+            const bucket = () => db().storage.from('site-media');
+            return (
+              <div className="mx-auto max-w-xl px-4 py-10">
+                <h1 className="text-4xl font-extrabold">Homepage media</h1>
+                <p>JPG, PNG, WEBP or MP4, up to 10 MB.</p>
+                <p role="status" className="sticky top-0 bg-(--yellow)">{msg}</p>
+                {[['hero', 'Top background (photo or video)'], ['parcel', 'Parcel section'], ['cargo', 'Cargo section'], ['about', 'Bottom card']].map(([slot, label]) => (
+                  <div key={slot} className="border-t-2 border-(--mist) py-4">
+                    <label className="block font-semibold">{label}
+                      <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" className="block w-full py-2"
+                        onChange={e => { const f = e.target.files?.[0]; if (f) run(bucket().upload(slot, f, { upsert: true, contentType: f.type })); }} />
+                    </label>
+                    <button className="underline" onClick={() => run(bucket().remove([slot]))}>Remove</button>
+                  </div>
+                ))}
+              </div>
+            );
+          }
+          EOF
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "New homepage and media uploads"
+          git push
