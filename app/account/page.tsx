@@ -3,6 +3,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { db } from '../../lib/browser';
 import Photos from '../../lib/Photos';
+import Payment from '../../lib/Payment';
 
 const box = 'w-full border-2 border-(--ink) bg-white p-3';
 const button = 'w-full bg-(--red) p-4 font-semibold text-white disabled:opacity-50';
@@ -91,6 +92,7 @@ export default function Account() {
                 <p>{r.origin} to {r.destination}</p>
                 <p className="font-semibold">{r.status}</p>
                 <Photos client={client!} id={r.id} />
+          <Payment client={client!} id={r.id} reference={r.tracking_no} />
               </li>
             ))}
           </ul>
