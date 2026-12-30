@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { db } from '../../../lib/browser';
+import Words from './Words';
 
 export default function Media() {
   const [msg, setMsg] = useState('');
@@ -24,6 +25,7 @@ export default function Media() {
           <button className="underline" onClick={() => run(bucket().remove([slot]))}>Remove</button>
         </div>
       ))}
+      <Words />
     </div>
   );
 }
