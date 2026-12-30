@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { db } from '../../lib/browser';
+import Photos from '../../lib/Photos';
 
 const box = 'w-full border-2 border-(--ink) bg-white p-3';
 const button = 'w-full bg-(--red) p-4 font-semibold text-white disabled:opacity-50';
@@ -68,6 +69,12 @@ export default function Account() {
           <p className="mb-6">{user.email} <button className="underline" onClick={() => client!.auth.signOut()}>Log out</button></p>
           <h2 className="mb-3 text-2xl font-extrabold">Book a shipment</h2>
           <form onSubmit={submit} className="space-y-3">
+            <input className={box} name="sender_name" required placeholder="Sender full name" aria-label="Sender full name" />
+            <input className={box} name="sender_phone" required placeholder="Sender phone" aria-label="Sender phone" />
+            <input className={box} name="sender_address" required placeholder="Sender street address" aria-label="Sender street address" />
+            <input className={box} name="recipient_name" required placeholder="Recipient full name" aria-label="Recipient full name" />
+            <input className={box} name="recipient_phone" required placeholder="Recipient phone" aria-label="Recipient phone" />
+            <input className={box} name="recipient_address" required placeholder="Recipient street address" aria-label="Recipient street address" />
             <input className={box} name="origin" required placeholder="From (city, country)" aria-label="From" />
             <input className={box} name="destination" required placeholder="To (city, country)" aria-label="To" />
             <select className={box} name="service" aria-label="Service">
@@ -83,6 +90,7 @@ export default function Account() {
                 <a className="font-semibold text-(--red) underline" href={`/track?n=${r.tracking_no}`}>{r.tracking_no}</a>
                 <p>{r.origin} to {r.destination}</p>
                 <p className="font-semibold">{r.status}</p>
+                <Photos client={client!} id={r.id} />
               </li>
             ))}
           </ul>

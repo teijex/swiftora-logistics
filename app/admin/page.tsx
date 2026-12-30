@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { db } from '../../lib/browser';
+import Photos from '../../lib/Photos';
 
 const statuses = ['Booking Created', 'Awaiting Payment', 'Payment Confirmed', 'Shipment Confirmed', 'Pickup Scheduled', 'Shipment Picked Up', 'Arrived at Origin Facility', 'Processing at Origin Facility', 'Departed Origin Country', 'In Transit', 'Arrived at Destination Country', 'Customs Clearance', 'Customs Cleared', 'Arrived at Destination Facility', 'Out for Delivery', 'Delivered', 'Delivery Attempted', 'On Hold', 'Exception', 'Cancelled'];
 const box = 'w-full border-2 border-(--ink) bg-white p-3';
@@ -62,6 +63,9 @@ export default function Admin() {
         <details key={r.id} className="border-t-2 border-(--mist) py-4">
           <summary><strong className="text-(--red)">{r.tracking_no}</strong><br />{r.origin} to {r.destination}<br />{r.status}</summary>
           <p className="my-3">{r.service}: {r.description}, {r.weight_kg} kg</p>
+          <p>From: {r.sender_name}, {r.sender_phone}, {r.sender_address}</p>
+          <p>To: {r.recipient_name}, {r.recipient_phone}, {r.recipient_address}</p>
+          <Photos client={client!} id={r.id} staff />
           <form onSubmit={e => update(e, r.id)} className="space-y-3">
             <select className={box} name="status" defaultValue={r.status} aria-label="Status">{statuses.map(s => <option key={s}>{s}</option>)}</select>
             <input className={box} name="location" required placeholder="Current location" aria-label="Location" />
