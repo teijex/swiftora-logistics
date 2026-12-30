@@ -1,0 +1,62 @@
+on:
+  push:
+    paths: ['.github/workflows/p8.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/p8.py <<'PY'
+          import pathlib
+          def edit(path, old, new):
+              p = pathlib.Path(path); s = p.read_text()
+              if new in s: return
+              assert s.count(old) == 1, (path, old)
+              p.write_text(s.replace(old, new))
+          h = 'app/page.tsx'
+          edit(h, """            <a href="/track" className={red}>Track a shipment</a>
+                    </div>
+                  </div>
+                </section>
+          """, """            <a href="/track" className={red}>Track a shipment</a>
+                    </div>
+                  </div>
+                </section>
+                {[['card1', 'Show us your package', 'Add photos to your booking so our team can see what you are sending.', '/account'],
+                  ['card2', 'Pay by bank transfer', 'Upload your proof of payment. We check the bank account before approving it.', '/account'],
+                  ['card3', 'Plan your budget', 'Get an estimate from the weight and size of your shipment.', '/quote']].map(([slot, title, text, href]) => (
+                  <section key={slot} className="reveal mx-auto max-w-3xl px-4 py-3">
+                    <a href={href} className="block overflow-hidden rounded-2xl border-2 border-(--mist) transition active:scale-95 hover:shadow-xl">
+                      {media(slot, 'aspect-video w-full object-cover')}
+                      <span className="flex items-center justify-between gap-3 p-5">
+                        <span><strong className="block text-xl">{title}</strong>{text}</span>
+                        <span className="rounded-lg bg-(--red) px-4 py-2 text-white">›</span>
+                      </span>
+                    </a>
+                  </section>
+                ))}
+                <a href="#" aria-label="Back to top" className="fixed bottom-4 right-4 z-10 rounded-xl bg-(--red) px-4 py-3 text-white shadow-lg">↑</a>
+          """)
+          edit('app/admin/media/page.tsx', "['about', 'Bottom card']]", "['about', 'Bottom card'], ['card1', 'Photo card 1: packages'], ['card2', 'Photo card 2: payment'], ['card3', 'Photo card 3: quote']]")
+          css = pathlib.Path('app/globals.css'); s = css.read_text()
+          if '.reveal' not in s:
+              css.write_text(s + """html { scroll-behavior: smooth; }
+          main section a, main button { transition: transform .2s; }
+          main section a:active, main button:active { transform: scale(.97); }
+          @supports (animation-timeline: view()) {
+            @media (prefers-reduced-motion: no-preference) {
+              main section + section { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+            }
+          }
+          @keyframes rise { from { opacity: 0; translate: 0 40px; } }
+          """)
+          PY
+          python3 /tmp/p8.py
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "Photo cards and animations"
+          git push
