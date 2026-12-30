@@ -1,0 +1,4 @@
+@import "tailwindcss";
+:root { --yellow:#FFCC00; --red:#D40511; --ink:#222222; --mist:#F5F5F5; }
+body { background:#FFFFFF; color:var(--ink); font-family:Barlow, Arial, sans-serif; }
+:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
