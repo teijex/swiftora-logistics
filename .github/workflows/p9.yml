@@ -1,0 +1,77 @@
+on:
+  push:
+    paths: ['.github/workflows/p9.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/p9.py <<'PY'
+          import pathlib
+          def edit(path, old, new):
+              p = pathlib.Path(path); s = p.read_text()
+              if new in s: return
+              assert s.count(old) == 1, (path, old)
+              p.write_text(s.replace(old, new))
+          pathlib.Path('app/admin/media/Words.tsx').write_text("""'use client';
+          import { FormEvent, useEffect, useState } from 'react';
+          import { db } from '../../../lib/browser';
+
+          const slots = [['hero', 'Top heading'], ['banner', 'Yellow banner'], ['parcel', 'Parcel section'], ['cargo', 'Cargo section'], ['about', 'Follow your shipment card'], ['card1', 'Photo card 1'], ['card2', 'Photo card 2'], ['card3', 'Photo card 3']];
+          const box = 'mb-2 w-full border-2 border-(--ink) p-3';
+
+          export default function Words() {
+            const [rows, setRows] = useState<any[]>();
+            const [msg, setMsg] = useState<Record<string, string>>({});
+            useEffect(() => { db().from('site_text').select('*').then(r => setRows(r.data ?? [])); }, []);
+            async function save(e: FormEvent<HTMLFormElement>, slot: string) {
+              e.preventDefault();
+              const f = Object.fromEntries(new FormData(e.currentTarget));
+              const { error } = await db().from('site_text').upsert({ slot, ...f });
+              setMsg({ [slot]: error ? 'Not saved: ' + error.message : 'Saved. Refresh your homepage.' });
+            }
+            if (!rows) return <p>Loading text…</p>;
+            return (
+              <div className="mt-8">
+                <h2 className="text-2xl font-extrabold">Homepage text</h2>
+                <p className="mb-4">Leave a box empty to use the original wording.</p>
+                {slots.map(([slot, label]) => {
+                  const r = rows.find(x => x.slot === slot);
+                  return (
+                    <form key={slot} onSubmit={e => save(e, slot)} className="border-t-2 border-(--mist) py-4">
+                      <strong>{label}</strong>
+                      <input className={box} name="title" defaultValue={r?.title} placeholder="Title" aria-label={label + ' title'} />
+                      {slot !== 'hero' && <textarea className={box} name="body" defaultValue={r?.body} placeholder="Description" aria-label={label + ' description'} />}
+                      <button className="bg-(--red) px-5 py-2 font-semibold text-white">Save</button>
+                      <p role="status">{msg[slot]}</p>
+                    </form>
+                  );
+                })}
+              </div>
+            );
+          }
+          """)
+          m = 'app/admin/media/page.tsx'
+          edit(m, "import { db } from '../../../lib/browser';", "import { db } from '../../../lib/browser';\nimport Words from './Words';")
+          edit(m, "      ))}\n    </div>", "      ))}\n      <Words />\n    </div>")
+          h = 'app/page.tsx'
+          edit(h, "  function media(", "  const rows = (await supabase?.from('site_text').select('*'))?.data ?? [];\n  const word = (slot: string, part: 'title' | 'body', original: string) => rows.find(r => r.slot === slot)?.[part] || original;\n  function media(")
+          for old, new in [
+              ('>Track your shipment</h1>', ">{word('hero', 'title', 'Track your shipment')}</h1>"),
+              ('>Know your cost before you book</h2>', ">{word('banner', 'title', 'Know your cost before you book')}</h2>"),
+              ('>Enter your weight and dimensions to get an estimate. Duties and taxes are not included.</p>', ">{word('banner', 'body', 'Enter your weight and dimensions to get an estimate. Duties and taxes are not included.')}</p>"),
+              ('>{title}</h2><p className="mt-3">{text}</p>', ">{word(slot, 'title', title)}</h2><p className=\"mt-3\">{word(slot, 'body', text)}</p>"),
+              ('>Follow your shipment</h2>', ">{word('about', 'title', 'Follow your shipment')}</h2>"),
+              ('>Your tracking page shows the status and locations our team records.</p>', ">{word('about', 'body', 'Your tracking page shows the status and locations our team records.')}</p>"),
+              ('<span><strong className="block text-xl">{title}</strong>{text}</span>', "<span><strong className=\"block text-xl\">{word(slot, 'title', title)}</strong>{word(slot, 'body', text)}</span>")]:
+              edit(h, old, new)
+          PY
+          python3 /tmp/p9.py
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "Editable homepage text"
+          git push
