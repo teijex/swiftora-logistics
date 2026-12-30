@@ -63,6 +63,20 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      {[['card1', 'Show us your package', 'Add photos to your booking so our team can see what you are sending.', '/account'],
+        ['card2', 'Pay by bank transfer', 'Upload your proof of payment. We check the bank account before approving it.', '/account'],
+        ['card3', 'Plan your budget', 'Get an estimate from the weight and size of your shipment.', '/quote']].map(([slot, title, text, href]) => (
+        <section key={slot} className="reveal mx-auto max-w-3xl px-4 py-3">
+          <a href={href} className="block overflow-hidden rounded-2xl border-2 border-(--mist) transition active:scale-95 hover:shadow-xl">
+            {media(slot, 'aspect-video w-full object-cover')}
+            <span className="flex items-center justify-between gap-3 p-5">
+              <span><strong className="block text-xl">{title}</strong>{text}</span>
+              <span className="rounded-lg bg-(--red) px-4 py-2 text-white">›</span>
+            </span>
+          </a>
+        </section>
+      ))}
+      <a href="#" aria-label="Back to top" className="fixed bottom-4 right-4 z-10 rounded-xl bg-(--red) px-4 py-3 text-white shadow-lg">↑</a>
     </>
   );
 }

@@ -15,7 +15,7 @@ export default function Media() {
       <h1 className="text-4xl font-extrabold">Homepage media</h1>
       <p>JPG, PNG, WEBP or MP4, up to 10 MB.</p>
       <p role="status" className="sticky top-0 bg-(--yellow)">{msg}</p>
-      {[['hero', 'Top background (photo or video)'], ['parcel', 'Parcel section'], ['cargo', 'Cargo section'], ['about', 'Bottom card']].map(([slot, label]) => (
+      {[['hero', 'Top background (photo or video)'], ['parcel', 'Parcel section'], ['cargo', 'Cargo section'], ['about', 'Bottom card'], ['card1', 'Photo card 1: packages'], ['card2', 'Photo card 2: payment'], ['card3', 'Photo card 3: quote']].map(([slot, label]) => (
         <div key={slot} className="border-t-2 border-(--mist) py-4">
           <label className="block font-semibold">{label}
             <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" className="block w-full py-2"

@@ -2,3 +2,12 @@
 :root { --yellow:#FFCC00; --red:#D40511; --ink:#222222; --mist:#F5F5F5; }
 body { background:#FFFFFF; color:var(--ink); font-family:Barlow, Arial, sans-serif; }
 :focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+html { scroll-behavior: smooth; }
+main section a, main button { transition: transform .2s; }
+main section a:active, main button:active { transform: scale(.97); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main section + section { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+}
+@keyframes rise { from { opacity: 0; translate: 0 40px; } }
