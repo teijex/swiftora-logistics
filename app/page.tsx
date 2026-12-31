@@ -35,7 +35,7 @@ export default async function Home() {
         {media('hero', 'absolute inset-0 h-full w-full object-cover opacity-60')}
         <div className="relative mx-auto max-w-3xl space-y-4 px-4 py-10">
           <h1 className="text-2xl font-extrabold text-white">{word('hero', 'title', 'Track your shipment')}</h1>
-          <div className="rounded-2xl bg-white p-2"><TrackForm /></div>
+          <TrackForm />
           {[['ship', 'Ship now', 'Book a shipment online', '/account'],
             ['quote', 'Get a quote', 'Estimate your cost before you book', '/quote'],
             ['account', 'My account', 'See your shipments and payments', '/account']].map(([icon, t, d, href]) => (
