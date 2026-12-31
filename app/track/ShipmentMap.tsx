@@ -15,7 +15,7 @@ export default async function ShipmentMap({ shipment }: { shipment: any }) {
   const places = [
     { place: shipment.origin, label: 'Origin: ' + shipment.origin, end: true },
     { place: shipment.destination, label: 'Destination: ' + shipment.destination, end: true },
-    ...shipment.events.filter((e: any) => e.location !== 'Swiftora').slice(0, 4)
+    ...shipment.events.filter((e: any) => e.status !== 'Payment Confirmed').slice(0, 4)
       .map((e: any) => ({ place: e.location, label: e.status + ': ' + e.location, end: false })),
   ];
   const points: Point[] = [];
