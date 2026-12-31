@@ -1,4 +1,6 @@
 import './globals.css';
+import { cookies, headers } from 'next/headers';
+import CountryBar from './CountryBar';
 import Menu from './Menu';
 import { supabase } from '../lib/supabase';
 export const dynamic = 'force-dynamic';
@@ -9,10 +11,13 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const name = data?.company_name ?? 'Swiftora Logistics';
   const tagline = data?.tagline ?? 'Moving the World. Delivering Possibilities.';
   const colors = data ? ({ '--yellow': data.primary_color, '--red': data.secondary_color } as React.CSSProperties) : undefined;
+  const chosen = (await cookies()).get('country')?.value;
+  const detected = (await headers()).get('x-vercel-ip-country') ?? '';
   return (
     <html lang="en" style={colors}>
       <head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,600;0,800;1,800&display=swap" /></head>
       <body>
+        {!chosen && /^[A-Z]{2}$/.test(detected) && detected !== 'XX' && <CountryBar code={detected} />}
         <header className="relative z-20 bg-(--yellow) border-b-4 border-(--red)">
           <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 p-4">
             <a href="/" className="text-xl font-extrabold italic text-(--red)">{name}</a>

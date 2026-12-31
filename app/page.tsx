@@ -39,8 +39,8 @@ export default async function Home() {
           {[['ship', 'Ship now', 'Book a shipment online', '/account'],
             ['quote', 'Get a quote', 'Estimate your cost before you book', '/quote'],
             ['account', 'My account', 'See your shipments and payments', '/account']].map(([icon, t, d, href]) => (
-            <a key={t} href={href} className="block rounded-2xl bg-white p-6 text-center shadow">
-              <Icon name={icon} /><strong className="block">{t}</strong><span className="text-sm">{d}</span>
+            <a key={t} href={href} className="relative block overflow-hidden rounded-2xl bg-white p-6 text-center shadow">
+              {icon === 'account' && <span className="absolute right-0 top-0 border-l-[48px] border-t-[48px] border-l-transparent border-t-(--yellow)" />}<Icon name={icon} /><strong className="block">{t}</strong><span className="text-sm">{d}</span>
             </a>
           ))}
         </div>
