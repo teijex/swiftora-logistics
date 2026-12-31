@@ -26,7 +26,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         </header>
         <main>{children}</main>
         <footer className="bg-(--ink) text-white">
-          <div className="mx-auto max-w-6xl p-6"><strong className="text-(--yellow)">{name}</strong><p>{tagline}</p></div>
+          <div className="mx-auto max-w-6xl p-6"><strong className="text-(--yellow)">{name}</strong><p>{tagline}</p><nav className="mt-4 flex flex-col gap-2"><a href="/about">About us</a><a href="/contact">Contact us</a><a href="/faqs">FAQs</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/restrictions">Shipping restrictions</a></nav></div>
         </footer>
       </body>
     </html>
