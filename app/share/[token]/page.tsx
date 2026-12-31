@@ -20,6 +20,7 @@ export default async function Shared({ params }: { params: Promise<{ token: stri
     <div className="mx-auto max-w-xl space-y-4 px-4 py-8">
       <h1 className="text-3xl font-extrabold">Shipment {s.tracking_no}</h1>
       <p className="bg-(--yellow) p-4 text-xl font-extrabold">{s.status}</p>
+      <a href={`/track?n=${s.tracking_no}`} className="block rounded-xl bg-(--red) p-4 text-center font-semibold text-white">Track this shipment</a>
       <p>{s.description}<br />{s.origin} to {s.destination}</p>
       {photos.map(p => <img key={p.signedUrl} src={p.signedUrl!} alt="Package" className="w-full rounded-xl" />)}
       {pay && <p className="text-xl font-extrabold">{pay.currency} {Number(pay.amount).toFixed(2)}: {pay.status}</p>}
