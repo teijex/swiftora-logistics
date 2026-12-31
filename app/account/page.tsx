@@ -83,6 +83,12 @@ export default function Account() {
             </select>
             <input className={box} name="description" required placeholder="What are you sending?" aria-label="Contents" />
             <input className={box} name="weight_kg" type="number" required min="0.1" step="0.1" placeholder="Weight in kg" aria-label="Weight in kg" />
+            <input className={box} name="quantity" type="number" min="1" step="1" required placeholder="Quantity of items" aria-label="Quantity" />
+            <input className={box} name="declared_value" type="number" min="0" step="0.01" required placeholder="Total value of the items" aria-label="Item value" />
+            <select className={box} name="value_currency" aria-label="Value currency">{['USD', 'GBP', 'EUR', 'NGN'].map(c => <option key={c}>{c}</option>)}</select>
+            <input className={box} name="made_in" required placeholder="Country where the goods were made" aria-label="Country of manufacture" />
+            <select className={box} name="reason" aria-label="Reason for sending">{['Sale', 'Gift', 'Sample', 'Personal effects', 'Return or repair'].map(c => <option key={c}>{c}</option>)}</select>
+            <input className={box} name="hs_code" placeholder="HS code (optional)" aria-label="HS code" />
             <button className={button} disabled={busy}>Book shipment</button>
           </form>
           <ul className="mt-8">

@@ -37,6 +37,20 @@ export default function Doc({ params }: { params: Promise<{ id: string }> }) {
         {pay ? <p className="text-xl font-extrabold">Total: {pay.currency} {Number(pay.amount).toFixed(2)}<br />Status: {pay.status === 'Approved' ? 'Paid' : 'Not paid'}</p>
           : <p>No amount has been requested yet.</p>}
       </section>
+      {['Commercial invoice', 'Customs declaration'].map(title => (
+        <section key={title} className="break-before-page border-2 border-(--ink) p-4">
+          <h2 className="text-2xl font-extrabold">{title}</h2>
+          {[['Reference', s.tracking_no], ['Sender', [s.sender_name, s.sender_address, s.origin, s.sender_phone].join(', ')],
+            ['Recipient', [s.recipient_name, s.recipient_address, s.destination, s.recipient_phone].join(', ')],
+            ['Description of goods', s.description], ['Quantity', s.quantity], ['Total declared value', s.declared_value == null ? null : `${s.value_currency} ${Number(s.declared_value).toFixed(2)}`],
+            ['Country of manufacture', s.made_in], ['HS code', s.hs_code], ['Reason for export', s.reason], ['Weight', `${s.weight_kg} kg`]].map(([k, v]) => (
+            <p key={k} className="border-b border-(--ink)/30 py-2"><strong>{k}:</strong> {v || 'Not provided'}</p>
+          ))}
+          <p className="mt-4">I declare that the information above is true and correct.</p>
+          <p className="mt-10">Signature: ____________________</p>
+          <p className="mt-6">Name and date: ____________________</p>
+        </section>
+      ))}
     </div>
   );
 }
