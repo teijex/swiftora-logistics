@@ -7,6 +7,8 @@ export default function Doc({ params }: { params: Promise<{ id: string }> }) {
   const [s, setS] = useState<any>();
   const [pay, setPay] = useState<any>();
   const [msg, setMsg] = useState('Loading…');
+  const [name, setName] = useState('');
+  useEffect(() => { db().from('website_settings').select('company_name').maybeSingle().then(r => setName(r.data?.company_name ?? '')); }, []);
   useEffect(() => {
     const c = db();
     c.from('shipments').select('*').eq('id', id).maybeSingle().then(r => { setS(r.data); if (!r.data) setMsg('Shipment not found. Log in and try again.'); });
@@ -24,7 +26,7 @@ export default function Doc({ params }: { params: Promise<{ id: string }> }) {
     <div className="mx-auto max-w-xl space-y-6 p-4">
       <button onClick={() => window.print()} className="w-full bg-(--red) p-4 font-semibold text-white print:hidden">Print or save as PDF</button>
       <section className="break-after-page border-4 border-(--ink) p-4">
-        <h1 className="text-2xl font-extrabold italic">Swiftora Logistics</h1>
+        <h1 className="text-2xl font-extrabold italic">{name}</h1>
         <p className="font-semibold">{s.service} · {s.weight_kg} kg</p>
         <p className="my-3 border-y-2 border-(--ink) py-3">FROM: {s.sender_name}<br />{s.sender_phone}<br />{s.sender_address}<br />{s.origin}</p>
         <p className="text-xl font-extrabold">TO: {s.recipient_name}<br />{s.recipient_phone}<br />{s.recipient_address}<br />{s.destination}</p>
