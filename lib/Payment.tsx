@@ -52,6 +52,7 @@ export default function Payment({ client, id, reference, staff }: { client: Supa
         <p>Use this reference: <strong>{reference}</strong></p>
         <label className="block">Upload proof of transfer<input type="file" accept="image/jpeg,image/png,application/pdf" className="block w-full py-2" onChange={e => send(e.target.files?.[0])} /></label>
       </>) : <p>Bank transfer is not available right now.</p>)}
+      <a className="block font-semibold underline" href={`/doc/${id}`}>Label and invoice</a>
       <p role="status">{msg}</p>
     </div>
   );

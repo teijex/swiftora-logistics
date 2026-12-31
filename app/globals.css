@@ -11,3 +11,4 @@ main section a:active, main button:active { transform: scale(.97); }
   }
 }
 @keyframes rise { from { opacity: 0; translate: 0 40px; } }
+@media print { header, footer, aside { display: none !important; } }
