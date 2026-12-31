@@ -1,0 +1,92 @@
+on:
+  push:
+    paths: ['.github/workflows/p16.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/p16.py <<'PY'
+          import pathlib
+          def edit(path, old, new):
+              p = pathlib.Path(path); s = p.read_text()
+              if new in s: return
+              assert s.count(old) == 1, (path, old)
+              p.write_text(s.replace(old, new))
+          pathlib.Path('lib/Share.tsx').write_text("""'use client';
+          import { useEffect, useState } from 'react';
+          import type { SupabaseClient } from '@supabase/supabase-js';
+
+          export default function Share({ client, id }: { client: SupabaseClient; id: string }) {
+            const [token, setToken] = useState<string | null>(null);
+            const [msg, setMsg] = useState('');
+            useEffect(() => { client.from('shipments').select('share_token').eq('id', id).maybeSingle().then(r => setToken(r.data?.share_token ?? null)); }, [id]);
+            const link = token ? `${location.origin}/share/${token}` : '';
+            async function set(on: boolean) {
+              const { data, error } = await client.rpc('set_share', { p_shipment: id, p_on: on });
+              if (error) return setMsg(error.message);
+              setToken(data);
+              setMsg(on ? 'Link ready.' : 'Sharing stopped.');
+            }
+            return (
+              <div className="space-y-2">
+                {!token ? <button className="bg-(--ink) px-4 py-3 font-semibold text-white" onClick={() => set(true)}>Share with payer</button> : (<>
+                  <p className="break-all text-sm">{link}</p>
+                  <a className="mr-4 inline-block bg-(--ink) px-4 py-3 font-semibold text-white" href={'https://wa.me/?text=' + encodeURIComponent('Your Swiftora shipment: ' + link)}>Send on WhatsApp</a>
+                  <button className="underline" onClick={() => set(false)}>Stop sharing</button>
+                </>)}
+                <p role="status">{msg}</p>
+              </div>
+            );
+          }
+          """)
+          pathlib.Path('app/share/[token]').mkdir(parents=True, exist_ok=True)
+          pathlib.Path('app/share/[token]/page.tsx').write_text("""import { createClient } from '@supabase/supabase-js';
+
+          export const metadata = { robots: { index: false }, referrer: 'no-referrer' as const };
+
+          export default async function Shared({ params }: { params: Promise<{ token: string }> }) {
+            const { token } = await params;
+            const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            const gone = <p className="p-6">This link is not available. Ask the sender for a new one.</p>;
+            if (!key) return <p className="p-6">Sharing is not set up yet.</p>;
+            if (!/^[0-9a-f-]{36}$/.test(token)) return gone;
+            const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, { auth: { persistSession: false } });
+            const { data: s } = await db.from('shipments').select('id, tracking_no, origin, destination, description, status').eq('share_token', token).maybeSingle();
+            if (!s) return gone;
+            const pay = (await db.from('payments').select('amount, currency, status').eq('shipment_id', s.id).maybeSingle()).data;
+            const bank = (await db.from('bank_details').select('details, enabled').maybeSingle()).data;
+            const bucket = db.storage.from('shipment-photos');
+            const files = (await bucket.list(s.id)).data ?? [];
+            const photos = files.length ? (await bucket.createSignedUrls(files.map(f => `${s.id}/${f.name}`), 3600)).data ?? [] : [];
+            return (
+              <div className="mx-auto max-w-xl space-y-4 px-4 py-8">
+                <h1 className="text-3xl font-extrabold">Shipment {s.tracking_no}</h1>
+                <p className="bg-(--yellow) p-4 text-xl font-extrabold">{s.status}</p>
+                <p>{s.description}<br />{s.origin} to {s.destination}</p>
+                {photos.map(p => <img key={p.signedUrl} src={p.signedUrl!} alt="Package" className="w-full rounded-xl" />)}
+                {pay && <p className="text-xl font-extrabold">{pay.currency} {Number(pay.amount).toFixed(2)}: {pay.status}</p>}
+                {pay && ['Awaiting receipt', 'Rejected'].includes(pay.status) && bank?.enabled && (
+                  <div className="bg-(--mist) p-4">
+                    <p className="whitespace-pre-wrap">{bank.details}</p>
+                    <p className="my-2">Use this reference: <strong>{s.tracking_no}</strong></p>
+                    <p>After paying, send your proof of payment to the sender to upload.</p>
+                  </div>
+                )}
+              </div>
+            );
+          }
+          """)
+          q = 'lib/Payment.tsx'
+          edit(q, "import { useEffect, useState } from 'react';", "import { useEffect, useState } from 'react';\nimport Share from './Share';")
+          edit(q, '<a className="block font-semibold underline" href={`/doc/${id}`}>', '<Share client={client} id={id} />\n      <a className="block font-semibold underline" href={`/doc/${id}`}>')
+          PY
+          python3 /tmp/p16.py
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app lib
+          git diff --cached --quiet || git commit -m "Private share link for payers"
+          git push
