@@ -18,6 +18,7 @@ export default function Menu() {
           <a className={row + ' pl-10'} href="/quote">Get a quote</a>
         </details>
         <a className={row} href="/account">My account</a>
+        <a className={row} href="/support">Customer support</a>
         <a className={row} href="/about">About us</a>
         <a className={row} href="/contact">Contact us</a>
         <a className={row} href="/faqs">FAQs</a>
