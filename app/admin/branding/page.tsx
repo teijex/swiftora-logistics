@@ -38,6 +38,23 @@ export default function Branding() {
           {field('tagline', 'Tagline')}
           {field('primary_color', 'Main colour (yellow)', 'color')}
           {field('secondary_color', 'Accent colour (red)', 'color')}
+          {[['header', 'Top logo'], ['footer', 'Footer logo']].map(([k, title]) => {
+            const s = { size: 48, align: 'left', x: 0, y: 0, ...v.logo_style?.[k] };
+            const set = (key: string, value: string | number) => setV({ ...v, logo_style: { ...v.logo_style, [k]: { ...s, [key]: value } } });
+            return (
+              <fieldset key={k} className="mb-4 border-2 border-(--mist) p-3">
+                <legend className="font-extrabold">{title}</legend>
+                {([['size', 'Size', 24, 96], ['x', 'Move left or right', -80, 80], ['y', 'Move up or down', -12, 12]] as const).map(([key, label, min, max]) => (
+                  <label key={key} className="block">{label}: {s[key]}
+                    <input type="range" className="w-full" min={min} max={max} value={s[key]} onChange={e => set(key, Number(e.target.value))} />
+                  </label>
+                ))}
+                <select className={box} aria-label={title + ' position'} value={s.align} onChange={e => set('align', e.target.value)}>
+                  <option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option>
+                </select>
+              </fieldset>
+            );
+          })}
           <button type="button" className="mb-3 underline" onClick={() => setV({ ...v, primary_color: '#FFCC00', secondary_color: '#D40511' })}>Reset to original colours</button>
           <button className={button}>Save</button>
         </form>
