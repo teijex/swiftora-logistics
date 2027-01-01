@@ -31,7 +31,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         {!chosen && /^[A-Z]{2}$/.test(detected) && detected !== 'XX' && <CountryBar code={detected} />}
         <header className="sticky top-0 z-20 bg-(--yellow) border-b-4 border-(--red)">
           <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 p-4">
-            <a href="/" className="flex min-w-0 flex-1" style={{ justifyContent: place[style.header?.align] }}><Logo url={logoUrl} name={name} {...style.header} /></a>
+            <a href="/" className="flex h-12 min-w-0 flex-1" style={{ justifyContent: place[style.header?.align], alignItems: Number(style.header?.size) > 72 ? 'flex-start' : 'center' }}><Logo url={logoUrl} name={name} {...style.header} /></a>
             <Menu />
           </nav>
         </header>

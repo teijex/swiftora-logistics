@@ -1,6 +1,6 @@
 export default function Logo({ url, name, size = 48, x = 0, y = 0 }: { url: string; name: string; size?: number; x?: number; y?: number }) {
   const move = { position: 'relative' as const, left: Number(x), top: Number(y) };
-  if (url) return <img src={url} alt={name} style={{ ...move, height: Number(size) }} className="max-w-full object-contain" />;
+  if (url) return <img src={url} alt={name} style={{ ...move, height: Number(size) }} className="max-w-full shrink-0 object-contain object-top" />;
   const [first, ...rest] = name.split(' ');
   return (
     <span style={{ ...move, zoom: Math.min(Number(size), 96) / 48 }} className="flex items-center gap-2 text-(--red)">
