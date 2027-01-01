@@ -1,6 +1,6 @@
 export default function Logo({ url, name, size = 48, x = 0, y = 0 }: { url: string; name: string; size?: number; x?: number; y?: number }) {
   const move = { position: 'relative' as const, left: Number(x), top: Number(y) };
-  if (url) return <img src={url} alt={name} style={{ ...move, height: Number(size) }} className="max-w-full shrink-0 object-contain object-top" />;
+  if (url) return <img src={url} alt={name} style={{ ...move, height: Number(size) }} className="max-w-full shrink-0 object-contain" />;
   const [first, ...rest] = name.split(' ');
   return (
     <span style={{ ...move, zoom: Math.min(Number(size), 96) / 48 }} className="flex items-center gap-2 text-(--red)">
@@ -11,4 +11,10 @@ export default function Logo({ url, name, size = 48, x = 0, y = 0 }: { url: stri
       </span>
     </span>
   );
+}
+
+export function fitHeader(s: any = {}) {
+  const size = Math.min(Math.max(Number(s.size) || 48, 24), 76);
+  const limit = (80 - size) / 2;
+  return { ...s, size, y: Math.min(Math.max(Number(s.y) || 0, -limit), limit) };
 }
