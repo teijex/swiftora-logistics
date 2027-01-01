@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { db } from '../../lib/browser';
+import AdminNav from './AdminNav';
 import Photos from '../../lib/Photos';
 import Payment from '../../lib/Payment';
 
@@ -54,7 +55,7 @@ export default function Admin() {
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
       <h1 className="mb-4 text-4xl font-extrabold">Admin: shipments</h1>
-      <nav className="mb-6 grid grid-cols-2 gap-2">{[["support", "Support"], ["overview", "Overview"], ["branding", "Branding"], ["media", "Homepage"], ["pages", "Pages"], ["rates", "Shipping rates"], ["bank", "Bank details"]].map(([p, t]) => <a key={p} href={"/admin/" + p} className="rounded-xl bg-(--yellow) p-4 text-center font-semibold">{t}</a>)}</nav>
+      <AdminNav />
       <form onSubmit={e => { e.preventDefault(); load(client!, search); }} className="mb-4 flex gap-2">
         <input className={box} value={search} onChange={e => setSearch(e.target.value)} placeholder="Tracking number" aria-label="Search tracking number" />
         <button className="bg-(--ink) px-5 text-white">Search</button>
