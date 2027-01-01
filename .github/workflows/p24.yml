@@ -1,0 +1,18 @@
+on:
+  push:
+    paths: ['.github/workflows/p24.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i "s|className=\"flex min-w-0 flex-1\" style={{ justifyContent: place\[style.header?.align\] }}|className=\"flex h-12 min-w-0 flex-1\" style={{ justifyContent: place[style.header?.align], alignItems: Number(style.header?.size) > 72 ? 'flex-start' : 'center' }}|" app/layout.tsx
+          sed -i 's|className="max-w-full object-contain"|className="max-w-full shrink-0 object-contain object-top"|' app/Logo.tsx
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "Keep top bar height fixed"
+          git push
