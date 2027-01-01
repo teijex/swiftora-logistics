@@ -31,7 +31,7 @@ export default function Branding() {
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
       <h1 className="mb-4 text-4xl font-extrabold">Branding</h1>
-      <p role="status" className="sticky top-0 bg-(--mist)">{msg}</p>
+      <p role="status" className="sticky top-20 bg-(--mist)">{msg}</p>
       {v && (<>
         <form onSubmit={save}>
           {field('company_name', 'Company name')}
@@ -45,6 +45,18 @@ export default function Branding() {
           <input type="file" accept="image/png,image/jpeg,image/webp" className="block w-full py-2" onChange={e => logo(e.target.files?.[0])} />
         </label>
         <button className="underline" onClick={removeLogo}>Remove logo</button>
+        <label className="mt-8 block font-semibold">Footer logo (uses the top logo if empty)
+          <input type="file" accept="image/png,image/jpeg,image/webp" className="block w-full py-2" onChange={async e => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const { error } = await db().storage.from('site-media').upload('logo-footer', f, { upsert: true, contentType: f.type });
+            setMsg(error ? error.message : 'Footer logo saved. Refresh to see it.');
+          }} />
+        </label>
+        <button className="underline" onClick={async () => {
+          const { data, error } = await db().storage.from('site-media').remove(['logo-footer']);
+          setMsg(error ? error.message : data.length ? 'Footer logo removed.' : 'Nothing removed.');
+        }}>Remove footer logo</button>
       </>)}
     </div>
   );

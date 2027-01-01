@@ -59,7 +59,7 @@ export default function Admin() {
         <input className={box} value={search} onChange={e => setSearch(e.target.value)} placeholder="Tracking number" aria-label="Search tracking number" />
         <button className="bg-(--ink) px-5 text-white">Search</button>
       </form>
-      {message && <p role="status" className="sticky top-0 border-l-4 border-(--red) bg-(--mist) p-4">{message}</p>}
+      {message && <p role="status" className="sticky top-20 border-l-4 border-(--red) bg-(--mist) p-4">{message}</p>}
       {!rows.length && <p>No shipments found.</p>}
       {rows.map(r => (
         <details key={r.id} className="border-t-2 border-(--mist) py-4">

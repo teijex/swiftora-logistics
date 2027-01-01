@@ -9,7 +9,7 @@ export default function Menu() {
           <path className="hidden group-open:block" d="M5 5l14 14M19 5L5 19" />
         </svg>
       </summary>
-      <nav className="absolute left-0 right-0 top-full min-h-screen bg-white">
+      <nav className="absolute left-0 right-0 top-full h-[75vh] overflow-y-auto bg-white shadow-lg">
         <a className={row} href="/">Home</a>
         <a className={row} href="/track">Track</a>
         <details className="border-b border-(--mist)">

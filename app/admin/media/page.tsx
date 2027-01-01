@@ -15,7 +15,7 @@ export default function Media() {
     <div className="mx-auto max-w-xl px-4 py-10">
       <h1 className="text-4xl font-extrabold">Homepage media</h1>
       <p>JPG, PNG, WEBP or MP4, up to 10 MB.</p>
-      <p role="status" className="sticky top-0 bg-(--yellow)">{msg}</p>
+      <p role="status" className="sticky top-20 bg-(--yellow)">{msg}</p>
       {[['hero', 'Top background (photo or video)'], ['parcel', 'Parcel section'], ['cargo', 'Cargo section'], ['about', 'Bottom card'], ['card1', 'Photo card 1: packages'], ['card2', 'Photo card 2: payment'], ['card3', 'Photo card 3: quote']].map(([slot, label]) => (
         <div key={slot} className="border-t-2 border-(--mist) py-4">
           <label className="block font-semibold">{label}
