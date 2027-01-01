@@ -14,7 +14,7 @@ export default function Logo({ url, name, size = 48, x = 0, y = 0 }: { url: stri
 }
 
 export function fitHeader(s: any = {}) {
-  const size = Math.min(Math.max(Number(s.size) || 48, 24), 76);
-  const limit = (80 - size) / 2;
+  const size = Math.min(Math.max(Number(s.size) || 48, 24), 300);
+  const limit = 200;
   return { ...s, size, y: Math.min(Math.max(Number(s.y) || 0, -limit), limit) };
 }

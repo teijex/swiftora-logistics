@@ -27,7 +27,7 @@ export default function LogoEditor({ name, value, onChange }: { name: string; va
   function change(k: string, next: any) {
     const s = { ...get(k), ...next };
     s.x = within(s.x, 300);
-    s.y = within(s.y, 60);
+    s.y = within(s.y, 200);
     s.size = Math.min(Math.max(s.size, 24), 300);
     onChange({ ...value, [k]: k === 'header' ? fitHeader(s) : s });
   }
@@ -50,7 +50,7 @@ export default function LogoEditor({ name, value, onChange }: { name: string; va
   return (
     <div className="mb-6">
       <p className="mb-2">Drag a logo, or tap it and use the buttons.</p>
-      <div className={'-mx-4 flex gap-4 overflow-hidden border-b-4 border-(--red) bg-(--yellow) p-4 ' + (active === 'header' ? 'outline-4 outline-dashed' : '')}>
+      <div className={'-mx-4 relative z-10 flex gap-4 border-b-4 border-(--red) bg-(--yellow) p-4 ' + (active === 'header' ? 'outline-4 outline-dashed' : '')}>
         {preview('header')}<span className="self-center p-2 text-2xl">☰</span>
       </div>
       <div className={'-mx-4 mt-3 flex overflow-hidden bg-(--mist) p-6 ' + (active === 'footer' ? 'outline-4 outline-dashed' : '')} style={{ minHeight: get('footer').size + 48 }}>
