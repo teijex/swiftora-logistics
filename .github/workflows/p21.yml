@@ -1,0 +1,66 @@
+on:
+  push:
+    paths: ['.github/workflows/p21.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/p21.py <<'PY'
+          import pathlib
+          def edit(path, old, new):
+              p = pathlib.Path(path); s = p.read_text()
+              if new in s: return
+              assert s.count(old) == 1, (path, old)
+              p.write_text(s.replace(old, new))
+          pathlib.Path('app/Logo.tsx').write_text("""export default function Logo({ url, name }: { url: string; name: string }) {
+            if (url) return <img src={url} alt={name} className="h-12 max-w-52 object-contain" />;
+            const [first, ...rest] = name.split(' ');
+            return (
+              <span className="flex items-center gap-2 text-(--red)">
+                <svg viewBox="0 0 32 32" aria-hidden="true" className="h-10 w-10" fill="currentColor"><path d="M2 5h11l11 11-11 11H2l11-11zM19 5h6l7 11-7 11h-6l8-11z" /></svg>
+                <span className="font-extrabold italic uppercase leading-none">
+                  <span className="block text-2xl">{first}</span>
+                  <span className="block text-xs tracking-widest text-(--ink)">{rest.join(' ')}</span>
+                </span>
+              </span>
+            );
+          }
+          """)
+          l = 'app/layout.tsx'
+          edit(l, "import Menu from './Menu';", "import Menu from './Menu';\nimport Logo from './Logo';")
+          edit(l, "  const chosen = ", """  const foot = (await bucket?.list('', { search: 'logo-footer' }))?.data?.find(f => f.name === 'logo-footer');
+            const footUrl = foot ? bucket!.getPublicUrl('logo-footer').data.publicUrl + '?v=' + Date.parse(foot.updated_at ?? '') : logoUrl;
+            const chosen = """)
+          edit(l, '<header className="relative z-20 ', '<header className="sticky top-0 z-20 ')
+          edit(l, '{logoUrl ? <img src={logoUrl} alt={name} className="h-10 max-w-48 object-contain" /> : name}', '<Logo url={logoUrl} name={name} />')
+          edit(l, '<footer className="bg-(--ink) text-white">', '<footer className="bg-(--mist) text-(--ink)">')
+          edit(l, '<strong className="text-(--yellow)">{name}</strong><p>{tagline}</p>', '<Logo url={footUrl} name={name} /><p className="mt-3">{tagline}</p>')
+          edit(l, 'Shipping restrictions</a></nav>', 'Shipping restrictions</a></nav><p className="mt-8 text-center text-sm">{new Date().getFullYear()} © {name}. All rights reserved.</p>')
+          edit('app/Menu.tsx', 'min-h-screen bg-white', 'h-[75vh] overflow-y-auto bg-white shadow-lg')
+          for p in pathlib.Path('app/admin').rglob('*.tsx'):
+              p.write_text(p.read_text().replace('sticky top-0 ', 'sticky top-20 '))
+          b = 'app/admin/branding/page.tsx'
+          edit(b, '<button className="underline" onClick={removeLogo}>Remove logo</button>', """<button className="underline" onClick={removeLogo}>Remove logo</button>
+                  <label className="mt-8 block font-semibold">Footer logo (uses the top logo if empty)
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="block w-full py-2" onChange={async e => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const { error } = await db().storage.from('site-media').upload('logo-footer', f, { upsert: true, contentType: f.type });
+                      setMsg(error ? error.message : 'Footer logo saved. Refresh to see it.');
+                    }} />
+                  </label>
+                  <button className="underline" onClick={async () => {
+                    const { data, error } = await db().storage.from('site-media').remove(['logo-footer']);
+                    setMsg(error ? error.message : data.length ? 'Footer logo removed.' : 'Nothing removed.');
+                  }}>Remove footer logo</button>""")
+          PY
+          python3 /tmp/p21.py
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "Logos and fixed header"
+          git push
