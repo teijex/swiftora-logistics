@@ -44,7 +44,7 @@ export default function Branding() {
             return (
               <fieldset key={k} className="mb-4 border-2 border-(--mist) p-3">
                 <legend className="font-extrabold">{title}</legend>
-                {([['size', 'Size', 24, 96], ['x', 'Move left or right', -80, 80], ['y', 'Move up or down', -12, 12]] as const).map(([key, label, min, max]) => (
+                {([['size', 'Size', 24, 300], ['x', 'Move left or right', -80, 80], ['y', 'Move up or down', -12, 12]] as const).map(([key, label, min, max]) => (
                   <label key={key} className="block">{label}: {s[key]}
                     <input type="range" className="w-full" min={min} max={max} value={s[key]} onChange={e => set(key, Number(e.target.value))} />
                   </label>
