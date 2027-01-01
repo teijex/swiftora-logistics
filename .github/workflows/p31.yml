@@ -1,0 +1,96 @@
+on:
+  push:
+    paths: ['.github/workflows/p31.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/p31.py <<'PY'
+          import pathlib, re
+          pathlib.Path('app/admin/AdminNav.tsx').write_text("""'use client';
+          import { useEffect, useState } from 'react';
+          import { db } from '../../lib/browser';
+
+          const boss = ['super_admin', 'administrator'];
+          const links: [string, string, string[]][] = [
+            ['overview', 'Overview', boss], ['support', 'Support', [...boss, 'support_agent']], ['staff', 'Staff', ['super_admin']],
+            ['branding', 'Branding', boss], ['media', 'Homepage', boss], ['pages', 'Pages', boss], ['rates', 'Shipping rates', boss], ['bank', 'Bank details', boss],
+          ];
+
+          export default function AdminNav() {
+            const [role, setRole] = useState('');
+            useEffect(() => {
+              const c = db();
+              c.auth.getUser().then(async ({ data }) => {
+                if (data.user) setRole((await c.from('user_roles').select('role').eq('user_id', data.user.id).maybeSingle()).data?.role ?? '');
+              });
+            }, []);
+            return (
+              <nav className="mb-6 grid grid-cols-2 gap-2">
+                {links.filter(l => l[2].includes(role)).map(([p, t]) => <a key={p} href={'/admin/' + p} className="rounded-xl bg-(--yellow) p-4 text-center font-semibold">{t}</a>)}
+              </nav>
+            );
+          }
+          """)
+          pathlib.Path('app/admin/staff').mkdir(parents=True, exist_ok=True)
+          pathlib.Path('app/admin/staff/page.tsx').write_text("""'use client';
+          import { FormEvent, useEffect, useState } from 'react';
+          import { db } from '../../../lib/browser';
+
+          const roles = [['shipment_officer', 'Shipment officer'], ['finance_officer', 'Finance officer'], ['support_agent', 'Support agent'], ['operations_manager', 'Operations manager'], ['administrator', 'Administrator'], ['super_admin', 'Super administrator']];
+          const box = 'mb-2 w-full border-2 border-(--ink) p-3';
+
+          export default function Staff() {
+            const [rows, setRows] = useState<any[]>([]);
+            const [msg, setMsg] = useState('');
+            async function load() {
+              const { data, error } = await db().rpc('staff_list');
+              if (error) setMsg(error.message); else setRows(data);
+            }
+            useEffect(() => { load(); }, []);
+            async function set(email: string, role: string) {
+              const { error } = await db().rpc('set_staff', { p_email: email, p_role: role });
+              setMsg(error ? error.message : 'Saved.');
+              if (!error) load();
+            }
+            function add(e: FormEvent<HTMLFormElement>) {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              set(String(f.get('email')), String(f.get('role')));
+            }
+            return (
+              <div className="mx-auto max-w-xl px-4 py-10">
+                <h1 className="mb-4 text-4xl font-extrabold">Staff</h1>
+                <form onSubmit={add}>
+                  <input className={box} name="email" type="email" required placeholder="Worker's account email" aria-label="Email" />
+                  <select className={box} name="role" aria-label="Role">{roles.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+                  <button className="w-full bg-(--red) p-4 font-semibold text-white">Give role</button>
+                </form>
+                <p role="status" className="my-3 font-semibold">{msg}</p>
+                {rows.map(r => (
+                  <div key={r.email} className="border-t-2 border-(--mist) py-3">
+                    <p className="break-all">{r.email}</p>
+                    <p className="font-semibold">{roles.find(x => x[0] === r.role)?.[1]}</p>
+                    <button className="underline" onClick={() => { if (confirm('Remove staff access for ' + r.email + '?')) set(r.email, ''); }}>Remove access</button>
+                  </div>
+                ))}
+              </div>
+            );
+          }
+          """)
+          p = pathlib.Path('app/admin/page.tsx'); s = p.read_text()
+          if 'AdminNav' not in s:
+              s, n = re.subn(r'<nav className="mb-6 grid.*</nav>', '<AdminNav />', s)
+              assert n == 1
+              p.write_text(s.replace("import { db } from '../../lib/browser';", "import { db } from '../../lib/browser';\nimport AdminNav from './AdminNav';"))
+          PY
+          python3 /tmp/p31.py
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "Staff accounts"
+          git push
