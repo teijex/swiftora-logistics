@@ -1,0 +1,19 @@
+on:
+  push:
+    paths: ['.github/workflows/p27.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i -E "s/const size = Math.min\(Math.max\(Number\(s.size\) \|\| 48, 24\), [0-9]+\);/const size = Math.min(Math.max(Number(s.size) || 48, 24), 300);/; s/const limit = [^;]+;/const limit = 200;/" app/Logo.tsx
+          sed -i 's/flex min-h-12 min-w-0 flex-1/flex h-12 min-w-0 flex-1/' app/layout.tsx app/admin/branding/LogoEditor.tsx
+          sed -i 's/within(s.y, 60)/within(s.y, 200)/; s/-mx-4 flex gap-4 overflow-hidden border-b-4/-mx-4 relative z-10 flex gap-4 border-b-4/' app/admin/branding/LogoEditor.tsx
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "Fixed bar, free logo"
+          git push
