@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { db } from '../../lib/browser';
+import Addresses from '../../lib/Addresses';
 import Photos from '../../lib/Photos';
 import Payment from '../../lib/Payment';
 
@@ -70,6 +71,7 @@ export default function Account() {
           <p className="mb-6">{user.email} <button className="underline" onClick={() => client!.auth.signOut()}>Log out</button></p>
           <h2 className="mb-3 text-2xl font-extrabold">Book a shipment</h2>
           <form onSubmit={submit} className="space-y-3">
+            <Addresses client={client!} />
             <input className={box} name="sender_name" required placeholder="Sender full name" aria-label="Sender full name" />
             <input className={box} name="sender_phone" required placeholder="Sender phone" aria-label="Sender phone" />
             <input className={box} name="sender_address" required placeholder="Sender street address" aria-label="Sender street address" />
