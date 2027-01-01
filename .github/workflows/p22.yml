@@ -1,0 +1,56 @@
+on:
+  push:
+    paths: ['.github/workflows/p22.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/p22.py <<'PY'
+          import pathlib
+          def edit(path, old, new):
+              p = pathlib.Path(path); s = p.read_text()
+              if new in s: return
+              assert s.count(old) == 1, (path, old)
+              p.write_text(s.replace(old, new))
+          l = 'app/Logo.tsx'
+          edit(l, 'export default function Logo({ url, name }: { url: string; name: string }) {', """export default function Logo({ url, name, size = 48, x = 0, y = 0 }: { url: string; name: string; size?: number; x?: number; y?: number }) {
+            const move = { position: 'relative' as const, left: Number(x), top: Number(y) };""")
+          edit(l, 'alt={name} className="h-12 max-w-52 object-contain" />', 'alt={name} style={{ ...move, height: Number(size) }} className="max-w-full object-contain" />')
+          edit(l, '<span className="flex items-center gap-2 text-(--red)">', '<span style={{ ...move, zoom: Number(size) / 48 }} className="flex items-center gap-2 text-(--red)">')
+          a = 'app/layout.tsx'
+          edit(a, "  return (\n    <html", "  const style = data?.logo_style ?? {};\n  const place: Record<string, string> = { left: 'flex-start', center: 'center', right: 'flex-end' };\n  return (\n    <html")
+          edit(a, '<a href="/" className="text-xl font-extrabold italic text-(--red)"><Logo url={logoUrl} name={name} /></a>', '<a href="/" className="flex min-w-0 flex-1" style={{ justifyContent: place[style.header?.align] }}><Logo url={logoUrl} name={name} {...style.header} /></a>')
+          edit(a, '<Logo url={footUrl} name={name} />', '<div className="flex" style={{ justifyContent: place[style.footer?.align] }}><Logo url={footUrl} name={name} {...style.footer} /></div>')
+          b = 'app/admin/branding/page.tsx'
+          button = '<button type="button" className="mb-3 underline"'
+          controls = """{[['header', 'Top logo'], ['footer', 'Footer logo']].map(([k, title]) => {
+                      const s = { size: 48, align: 'left', x: 0, y: 0, ...v.logo_style?.[k] };
+                      const set = (key: string, value: string | number) => setV({ ...v, logo_style: { ...v.logo_style, [k]: { ...s, [key]: value } } });
+                      return (
+                        <fieldset key={k} className="mb-4 border-2 border-(--mist) p-3">
+                          <legend className="font-extrabold">{title}</legend>
+                          {([['size', 'Size', 24, 96], ['x', 'Move left or right', -80, 80], ['y', 'Move up or down', -12, 12]] as const).map(([key, label, min, max]) => (
+                            <label key={key} className="block">{label}: {s[key]}
+                              <input type="range" className="w-full" min={min} max={max} value={s[key]} onChange={e => set(key, Number(e.target.value))} />
+                            </label>
+                          ))}
+                          <select className={box} aria-label={title + ' position'} value={s.align} onChange={e => set('align', e.target.value)}>
+                            <option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option>
+                          </select>
+                        </fieldset>
+                      );
+                    })}
+                    """
+          if 'Move left or right' not in pathlib.Path(b).read_text():
+              edit(b, button, controls + button)
+          PY
+          python3 /tmp/p22.py
+          git config user.name teijex
+          git config user.email teijex@users.noreply.github.com
+          git add app
+          git diff --cached --quiet || git commit -m "Adjustable logos"
+          git push
